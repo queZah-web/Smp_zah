@@ -8,6 +8,7 @@
 import { world, system } from "@minecraft/server";
 import { ex } from "../smp/store.js";
 import { duelView } from "./duelstate.js";
+import { dfState } from "./dfstate.js";
 import { isHeart } from "../heartids.js";
 
 export const DEATH_LOOT_MIN = 30;                       // minutes on the ground
@@ -60,6 +61,7 @@ try {
       if (!d || d.typeId !== "minecraft:player") return;
       try { if (ex(d).duelBack) return; } catch (e) { /* ignore */ }                  // duel arena: not included
       try { if (duelView.bar(d)) return; } catch (e) { /* ignore */ }
+      try { if (dfState.playing(d.id)) return; } catch (e) { /* ignore */ }      // Death Fight: its loot vanishes after 30 s (deathfight.js)
       const l = d.location, dim = d.dimension, t0 = Date.now();
       if (![l.x, l.y, l.z].every((n) => Number.isFinite(n))) return;
       const loc = { x: l.x, y: l.y, z: l.z };

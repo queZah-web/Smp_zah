@@ -9,6 +9,7 @@ import { world, system } from "@minecraft/server";
 import { ex } from "../smp/store.js";
 import { canTeleport, teleportWithFx } from "./util.js";
 import { duelView } from "./duelstate.js";
+import { dfState } from "./dfstate.js";
 import { pick } from "./arextra.js";
 import { slog } from "./staffcore.js";
 
@@ -54,6 +55,7 @@ try {
       let inDuelDeath = false;
       try { if (ex(d).duelBack) inDuelDeath = true; } catch (e) { /* ignore */ }       // died in the duel arena: never saved
       try { if (duelView.bar(d)) inDuelDeath = true; } catch (e) { /* ignore */ }
+      try { if (dfState.playing(d.id)) inDuelDeath = true; } catch (e) { /* ignore */ }             // died in a Death Fight: never saved (no /back)
       if (inDuelDeath) { try { delete ex(d).back; } catch (e) { /* ignore */ } return; }   // he lost the fight and his loot: no /back at all (an older saved death place is deleted too)
       const l = d.location, dim = d.dimension;
       let minY = -64;

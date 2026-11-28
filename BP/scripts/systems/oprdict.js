@@ -1,6 +1,16 @@
 // Arabic texts of the Operator menu (/opr) and everything inside it. Key = the English text exactly as the code writes it (pieces of a line), value = Arabic.
 // Used only by oprlang.js for players whose language is Arabic. A text that is not here simply stays English (nothing breaks).
 export const PART = {
+"Countdown: ": "العد التنازلي: ",
+"Before the fight starts": "قبل ما يبدي القتال",
+"Border: ": "الحد: ",
+"SHOWN": "ظاهر",
+"HIDDEN": "مخفي",
+"The red flames around the arena,": "اللهب الأحمر حول الساحة،",
+"for every player near it (also": "لكل لاعب قريب منه (حتى",
+"during a fight)": "أثناء القتال)",
+"Click to hide": "اضغط حتى تخفيه",
+"Click to show": "اضغط حتى تظهره",
 "Death Fight": "قتال الموت",
 "Event: Death Fight": "فعالية: قتال الموت",
 "Death Fight: players": "قتال الموت: اللاعبين",

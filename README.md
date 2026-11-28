@@ -549,3 +549,9 @@ Code: `systems/celestialdesign.js` (design, `BigCanvas`), `systems/spawnbuild.js
   $40,000, also when offline: addMoneyById), the winner gets the winner prize (default $100,000) instead.  Time over: most
   kills wins.  Repair the land (default ON): the arena (floor - 8 .. floor + 40) is saved at the start and put back.
 - Fix (all events): the "restart recovery" 3 s after loading never touches a game that is already running.
+- (v49n) Death Fight: border SHOWN / HIDDEN switch (default shown, for every player near the arena, any time, also during
+  a fight); the loot of a dead player falls (also with Keep Inventory on) and vanishes after 30 s; no /back to a death in
+  the fight (dfstate.js: back.js + deathloot.js skip it) and no teleports for the players during the fight; countdown
+  10 / 30 / 60 s; monsters never spawn in the arena during a fight (and the ones there are removed at the start); a new
+  fight can start while players of an earlier one are still away (their lockers are kept; they get their things and lose
+  the fight items when they join again, no selling until then).

@@ -28,10 +28,12 @@ import { lockerAt, lockerBlocks } from "./skywarsdesign.js";
 import { storeInv, giveBack, addRecord, markRecord, lootGivers } from "./skywars.js";
 import { stats, addMoney, addMoneyById, touch } from "../data.js";
 import { exOf } from "../smp/store.js";
+import { tpGuards } from "./util.js";
+import { dfState } from "./dfstate.js";
 
 const KEY = "df:arena", CFG = "df:cfg", MKEY = "df:m", PEND = "df:pend", KIT = "smp:df_kit", LOCK_BAK = "smp:df_lock", TILE = "smp:df_t";
 const SIZES = [50, 100], MINUTES = [5, 10, 15, 20, 30], WIN_PRIZES = [0, 50000, 100000, 200000, 500000], PART_PRIZES = [0, 10000, 20000, 40000, 50000];
-const COUNT = 10, GAP = 7, DEPTH = 7, MAX_PLAYERS = 20;
+const COUNTS = [10, 30, 60], GAP = 7, DEPTH = 7, MAX_PLAYERS = 20;
 const say = (p, m) => { try { p.sendMessage(oprMsg(p, m)); } catch (e) { /* ignore */ } };
 const tell = (p, en, ar) => { try { p.sendMessage(pick(p, en, ar)); } catch (e) { /* ignore */ } };
 const bar = (p, m) => { try { p.onScreenDisplay.setActionBar(m); } catch (e) { /* ignore */ } };
@@ -50,7 +52,7 @@ const arena = () => { if (A === undefined) A = readJson(KEY, null); return A; };
 const half = (a) => Math.floor(a.size / 2);
 const inside = (a, x, z, m = 0) => Math.abs(x - a.cx - 0.5) <= half(a) - m && Math.abs(z - a.cz - 0.5) <= half(a) - m;
 let cfg = null;
-const conf = () => (cfg ??= { size: 50, minutes: 15, win: 100000, part: 40000, repair: true, roster: [], kit: false, kitN: 0, ...readJson(CFG, {}) });
+const conf = () => (cfg ??= { size: 50, minutes: 15, win: 100000, part: 40000, repair: true, roster: [], kit: false, kitN: 0, border: true, count: 10, ...readJson(CFG, {}) });
 const saveCfg = () => writeJson(CFG, conf());
 const dimOf = (a) => { try { return world.getDimension(a.d); } catch (e) { return null; } };
 /** the locker room: deep under the floor (nobody can dig there: the floor - 7 is the limit) */
@@ -124,8 +126,7 @@ export function startDf(player) {
   if (!owner(player)) return { err: "Only the Owner can start a game." };
   const a = arena(); if (!a) return { err: "Set the arena first." };
   if (busy || G) return { err: "A game is already running." };
-  if (Object.keys(pend()).length) return { err: "Some players from the last game still wait for their things (offline). They get them when they join; then start again." };
-  const c = conf(), ids = c.roster.filter((id) => online(id)).slice(0, MAX_PLAYERS);
+  const c = conf(), waiting = pend(), ids = c.roster.filter((id) => online(id) && !waiting[id]).slice(0, MAX_PLAYERS);
   if (ids.length < 2) return { err: "Choose at least 2 online players." };
   const dim = dimOf(a); if (!dim) return { err: "The arena world is not loaded." };
   busy = true;
@@ -153,18 +154,21 @@ export function startDf(player) {
       G.lk = lk;
       yield;
       const places = spots(a, ids.length);
+      // lockers still holding the things of players from an earlier game (they were away) are not used again
+      const busyLockers = new Set(Object.values(pend()).map((r) => r.locker)), free = [...Array(20).keys()].filter((k) => !busyLockers.has(k));
       let n = 0;
       for (const id of ids.slice().sort(() => Math.random() - 0.5)) {
         const p = online(id); if (!p) continue;
         const l = p.location; let gm; try { gm = p.getGameMode(); } catch (e) { gm = undefined; }
         let lv = 0, xp = 0; try { lv = p.level; xp = p.xpEarnedAtCurrentLevel; } catch (e) { /* ignore */ }
-        const st = storeInv(lk, p, n);
+        if (n >= free.length) { say(player, "§c[Death Fight] No free locker for " + p.name + " (too many players are still away)."); continue; }
+        const st = storeInv(lk, p, free[n]);
         if (!st) { say(player, "§c[Death Fight] A locker is missing or not empty: " + p.name + " can not play (his things were NOT touched)."); continue; }
         const hid = "h" + Date.now().toString(36) + "d" + n;
         addRecord({ id: hid, g: "death", pid: id, n: p.name, t: Date.now(), lv, xp, items: st.items, st: "locked", w: Math.floor(l.x) + " " + Math.floor(l.y) + " " + Math.floor(l.z) + " " + p.dimension.id });
         const s = places[n], top = topAt(dim, a, s.x, s.z);
         const sp = { x: s.x, y: top + (conf().kit ? 2 : 1), z: s.z };
-        G.pl[id] = { n: p.name, gm, back: { x: l.x, y: l.y, z: l.z, d: p.dimension.id }, home: homeOf(p), map: st.map, lv, xp, locker: n, hid, sp };
+        G.pl[id] = { n: p.name, gm, back: { x: l.x, y: l.y, z: l.z, d: p.dimension.id }, home: homeOf(p), map: st.map, lv, xp, locker: free[n], hid, sp };
         G.alive.push(id); n++; saveG();
         try { econLocks.add(id); } catch (e) { /* ignore */ }
         if (conf().kit) { try { world.structureManager.place(KIT, dim, { x: s.x, y: top + 1, z: s.z }); G.kits.set(K(s.x, top + 1, s.z), true); } catch (e) { console.warn("[deathfight] kit: " + e); } }
@@ -175,7 +179,9 @@ export function startDf(player) {
         yield;
       }
       if (G.alive.length < 2) { say(player, "§c[Death Fight] Not enough players."); for (const id of G.alive) giveBackOrKeep(id, G.pl[id]); G = null; saveG(); return; }
-      G.phase = "count"; G.until = system.currentTick + COUNT * 20;
+      // no monsters in the arena
+      try { for (const e of dim.getEntities({ location: { x: a.cx, y: a.y0, z: a.cz }, maxDistance: half(a) * 1.5 + 20, families: ["monster"] })) { try { if (!e.nameTag) e.remove(); } catch (x) { /* ignore */ } } } catch (e) { /* ignore */ }
+      G.phase = "count"; G.until = system.currentTick + (conf().count ?? 10) * 20;
       const names = G.alive.map((id) => G.pl[id].n).join(", ");
       for (const q of world.getAllPlayers()) tell(q, "§4§l[Death Fight] §r§fA fight starts! §7" + G.alive.length + " players: §f" + names, "§4§l[قتال الموت] §r§fبدا القتال! §7" + G.alive.length + " لاعب: §f" + names);
       try { slog(player, "deathfight", null, "game started: " + G.alive.length + " players"); } catch (e) { /* ignore */ }
@@ -278,7 +284,7 @@ system.runInterval(() => {
 // the border particles (only the parts close to a player) + the bar
 let showUntil = 0;
 system.runInterval(() => {
-  const a = arena(); if (!a || (!G && system.currentTick > showUntil)) return;
+  const a = arena(); if (!a || (!conf().border && system.currentTick > showUntil)) return;
   const dim = dimOf(a); if (!dim) return;
   const H = half(a), x1 = a.cx - H, x2 = a.cx + H + 1, z1 = a.cz - H, z2 = a.cz + H + 1;
   for (const p of world.getAllPlayers()) {
@@ -298,10 +304,51 @@ system.runInterval(() => {
 }, 10);
 
 // deaths, hits, leaving
-world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => { try { if (!G || deadEntity?.typeId !== "minecraft:player" || !G.alive.includes(deadEntity.id)) return; const k = damageSource?.damagingEntity; if (k?.typeId === "minecraft:player") G.pl[deadEntity.id].killer = k.id; eliminate(deadEntity.id, "died"); } catch (e) { /* ignore */ } });
+// ---- the loot of a dead player falls on the ground (also with Keep Inventory on) and disappears after 30 s
+const deaths = [], expire = new Map();
+function dropAll(p) {
+  try {
+    const inv = p.getComponent("minecraft:inventory")?.container, eq = p.getComponent("minecraft:equippable"), at = p.location, dim = p.dimension;
+    if (inv) for (let i = 0; i < inv.size; i++) { const it = inv.getItem(i); if (!it) continue; inv.setItem(i, undefined); try { dim.spawnItem(it, at); } catch (e) { /* ignore */ } }
+    for (const sl of ["Head", "Chest", "Legs", "Feet", "Offhand"]) { try { const it = eq?.getEquipment(sl); if (it) { eq.setEquipment(sl, undefined); dim.spawnItem(it, at); } } catch (e) { /* ignore */ } }
+  } catch (e) { /* ignore */ }
+}
+world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
+  try {
+    if (!G || !deaths.length || (e?.typeId !== "minecraft:item" && e?.typeId !== "minecraft:xp_orb")) return;
+    const t = system.currentTick, l = e.location;
+    if (deaths.some((d) => t - d.t <= 3 && d.dim === e.dimension.id && Math.abs(d.x - l.x) < 3 && Math.abs(d.y - l.y) < 3 && Math.abs(d.z - l.z) < 3)) expire.set(e, t + 600);
+  } catch (x) { /* ignore */ }
+});
+system.runInterval(() => {
+  const t = system.currentTick;
+  while (deaths.length && t - deaths[0].t > 3) deaths.shift();
+  for (const [e, at] of expire) { let ok = false; try { ok = typeof e.isValid === "function" ? e.isValid() : !!e.isValid; } catch (x) { ok = false; } if (!ok) { expire.delete(e); continue; } if (t >= at) { try { e.remove(); } catch (x) { /* ignore */ } expire.delete(e); } }
+}, 10);
+// ---- no monsters in the arena during a fight
+world.afterEvents.entitySpawn.subscribe(({ entity: e }) => {
+  try {
+    if (!G || !e || e.typeId === "minecraft:player" || e.typeId === "minecraft:item") return;
+    const a = arena(); if (!a || e.dimension.id !== a.d || !inside(a, e.location.x, e.location.z, -16)) return;
+    if (e.matches({ families: ["monster"] }) && !e.nameTag) system.run(() => { try { e.remove(); } catch (x) { /* ignore */ } });
+  } catch (x) { /* ignore */ }
+});
+// ---- no /back to the fight, no teleports for the players of a fight
+dfState.playing = (id) => !!(G && G.pl[id] && !G.pl[id].done);
+tpGuards.push((p) => (G && G.alive.includes(p.id) ? pick(p, "§c[Death Fight] You can't teleport during the fight.", "§c[قتال الموت] ما تقدر تنتقل أثناء القتال.") : null));
+world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => { try { if (!G || deadEntity?.typeId !== "minecraft:player" || !G.alive.includes(deadEntity.id)) return;
+    let keep = false; try { keep = world.gameRules.keepInventory === true; } catch (e) { keep = false; }
+    const dl = deadEntity.location; deaths.push({ t: system.currentTick, dim: deadEntity.dimension.id, x: dl.x, y: dl.y, z: dl.z });
+    if (keep) dropAll(deadEntity); const k = damageSource?.damagingEntity; if (k?.typeId === "minecraft:player") G.pl[deadEntity.id].killer = k.id; eliminate(deadEntity.id, "died"); } catch (e) { /* ignore */ } });
 world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => { try { if (!G || hurtEntity?.typeId !== "minecraft:player") return; const k = damageSource?.damagingEntity; if (k?.typeId === "minecraft:player" && G.pl[k.id] && k.id !== hurtEntity.id) G.hit[hurtEntity.id] = [k.id, system.currentTick]; } catch (e) { /* ignore */ } });
 world.beforeEvents.playerLeave.subscribe(({ player }) => { if (!G?.pl[player.id] || G.pl[player.id].done) return; const all = pend(); all[player.id] = G.pl[player.id]; system.run(() => writeJson(PEND, all)); });
-world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => { if (initialSpawn) { try { if (!G?.alive.includes(player.id)) econLocks.delete(player.id); } catch (e) { /* ignore */ } } });
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  try {
+    if (pend()[player.id]) econLocks.add(player.id);                            // came back with things of a fight: no selling until they are taken (in a moment)
+    else if (!G?.alive.includes(player.id)) econLocks.delete(player.id);
+  } catch (e) { /* ignore */ }
+});
 
 // the rules: no breaking under the depth limit / outside the border / the kit boxes
 world.beforeEvents.playerBreakBlock.subscribe((ev) => {
@@ -328,7 +375,7 @@ export function dfPage(player, back) {
   if (!G) {
     set(f, 1 * COLS + 1, hdr(Math.min(99, c.size)) + "§f§lSize: §e" + c.size + " x " + c.size + "\n§r§eClick to change", "textures/items/map_empty", { run: () => { c.size = SIZES[(SIZES.indexOf(c.size) + 1) % SIZES.length]; saveCfg(); self(); } });
     set(f, 1 * COLS + 2, hdr(1, "g") + "§a§lSet the arena HERE\n§r§7You = the middle, the ground under\n§r§7you = the floor (" + c.size + " x " + c.size + ")\n§r§eClick", "textures/ui/shop/ic_confirm", { run: () => { const l = player.location; A = { d: player.dimension.id, cx: Math.floor(l.x), cz: Math.floor(l.z), y0: Math.floor(l.y), size: c.size }; writeJson(KEY, A); showUntil = system.currentTick + 600; say(player, "§a[Death Fight] The arena is set (" + c.size + " x " + c.size + "). The red border shows for 30 s."); try { slog(player, "deathfight", null, "arena set at " + A.cx + " " + A.y0 + " " + A.cz + " (" + c.size + ")"); } catch (e) { /* ignore */ } self(); } });
-    if (a) set(f, 1 * COLS + 3, hdr(1) + "§c§lShow the border\n§r§7Red flames for 30 s\n§r§eClick", "textures/items/blaze_powder", { run: () => { showUntil = system.currentTick + 600; } });
+    set(f, 3 * COLS + 6, hdr(c.count ?? 10) + "§f§lCountdown: §e" + (c.count ?? 10) + " s\n§r§7Before the fight starts\n§r§eClick: " + COUNTS[(COUNTS.indexOf(c.count ?? 10) + 1) % COUNTS.length] + " s", "textures/items/clock_item", { run: () => { c.count = COUNTS[(COUNTS.indexOf(c.count ?? 10) + 1) % COUNTS.length]; saveCfg(); self(); } });
     set(f, 1 * COLS + 5, hdr(Math.max(1, Math.min(99, c.kitN || 1)), c.kit ? "g" : "r") + "§d§lSave the KIT\n§r§7Fill a shulker box, PLACE it, LOOK at\n§r§7it and click: every player gets the\n§r§7same box under his feet\n§r§7Now: " + (c.kit ? "§a" + c.kitN + " stacks" : "§cnone") + "\n§r§eClick", "textures/blocks/shulker_top_purple", { run: () => saveKit(player, self) });
     const n = c.roster.filter((id) => online(id)).length;
     set(f, 2 * COLS + 1, hdr(Math.max(1, Math.min(99, n)), n >= 2 ? "g" : "c") + "§f§lChoose the players\n§r§7Chosen (online): §e" + n + " §7/ " + MAX_PLAYERS + "\n§r§eClick to choose", "textures/ui/shop/ic_player", { run: () => rosterPage(player, self) });
@@ -337,12 +384,13 @@ export function dfPage(player, back) {
     set(f, 2 * COLS + 5, hdr(1, "g") + "§e§lEverybody else: §a" + money(c.part) + "\n§r§7Every player who is out (even dead)\n§r§eClick to change", "textures/items/gold_nugget", { run: () => { c.part = PART_PRIZES[(PART_PRIZES.indexOf(c.part) + 1) % PART_PRIZES.length]; saveCfg(); self(); } });
     set(f, 2 * COLS + 6, hdr(1, c.repair ? "g" : "r") + "§b§lRepair the land: " + (c.repair ? "§aON" : "§cOFF") + "\n§r§7After the fight the arena comes back\n§r§7exactly as it was\n§r§eClick", "textures/items/diamond_shovel", { run: () => { c.repair = !c.repair; saveCfg(); self(); } });
     if (a) set(f, 3 * COLS + 2, hdr(1, "g") + "§b§lTeleport\n§r§7To the middle", "textures/items/ender_pearl", { run: () => { try { player.teleport({ x: a.cx + 0.5, y: a.y0 + 1, z: a.cz + 0.5 }, { dimension: dimOf(a) }); } catch (e) { /* ignore */ } } });
-    set(f, 3 * COLS + 4, hdr(1, a && n >= 2 ? "g" : "r") + "§4§lSTART THE FIGHT\n§r§7" + n + " players, countdown " + COUNT + " s\n§r§eClick to start", "textures/ui/shop/ic_confirm", { run: () => { const r = startDf(player); if (r.err) say(player, "§c[Death Fight] " + r.err); else self(); } });
+    set(f, 3 * COLS + 4, hdr(1, a && n >= 2 ? "g" : "r") + "§4§lSTART THE FIGHT\n§r§7" + n + " players, countdown " + (c.count ?? 10) + " s\n§r§eClick to start", "textures/ui/shop/ic_confirm", { run: () => { const r = startDf(player); if (r.err) say(player, "§c[Death Fight] " + r.err); else self(); } });
   } else {
     set(f, 1 * COLS + 4, hdr(Math.max(1, G.alive.length), "g") + "§f§lAlive: §a" + G.alive.length + "\n§r§f" + G.alive.map((id) => G.pl[id].n + " §7(" + (G.kills[id] ?? 0) + ")§f").join(", "), "textures/ui/shop/ic_player", null);
     set(f, 2 * COLS + 2, hdr(1, "g") + "§b§lWatch\n§r§7Teleport over the middle", "textures/items/ender_eye", { run: () => { try { player.teleport({ x: a.cx + 0.5, y: a.y0 + 25, z: a.cz + 0.5 }, { dimension: dimOf(a) }); } catch (e) { /* ignore */ } } });
     set(f, 2 * COLS + 6, hdr(1, "r") + "§c§lStop the fight\n§r§7No winner, everybody gets his\n§r§7things back (no prizes)", "textures/ui/shop/ic_cancel", { run: () => confirm(player, "Stop the fight?", ["§7Nobody wins; everybody gets his own things back."], () => stopDf(), self) });
   }
+  if (a) set(f, 1 * COLS + 7, hdr(1, c.border ? "g" : "r") + "§c§lBorder: " + (c.border ? "§aSHOWN" : "§cHIDDEN") + "\n§r§7The red flames around the arena,\n§r§7for every player near it (also\n§r§7during a fight)\n§r§e" + (c.border ? "Click to hide" : "Click to show"), "textures/items/blaze_powder", { run: () => { c.border = !c.border; saveCfg(); self(); } });
   backBtn(f, back); status(player, f);
   open(player, f);
 }
