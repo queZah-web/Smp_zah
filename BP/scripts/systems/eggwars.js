@@ -213,6 +213,7 @@ const saveG = () => writeJson(MKEY, G ? { pl: G.pl } : null);
 export const eggView = () => (G ? { phase: G.phase, alive: [...G.alive], order: [...G.order] } : null);
 const toAll = (fn) => { for (const p of world.getAllPlayers()) { if (!inArena(p) && !G?.pl[p.id]) continue; try { fn(p); } catch (e) { /* ignore */ } } };
 system.runTimeout(() => {                              // a restart in the middle of a game: everything is given back
+  if (G) return;                                     // a game was started meanwhile: its record is the live one
   const old = readJson(MKEY, null); if (!old?.pl) return;
   writeJson(MKEY, null);
   for (const [id, rec] of Object.entries(old.pl)) if (!rec.done) keepPending(id, rec);

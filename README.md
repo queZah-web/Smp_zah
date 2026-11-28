@@ -537,3 +537,15 @@ Code: `systems/celestialdesign.js` (design, `BigCanvas`), `systems/spawnbuild.js
   of a nether portal in the overworld are removed; a pig struck by lightning still turns into a Zombified Piglin),
   Powder Snow in dispensers ALLOWED / BLOCKED (dispensers within 32 blocks of a player are checked every 5 s: the bucket is
   thrown out on top, dispensed powder snow in front is removed), the piglin limit and the drop timer.
+
+## Death Fight (v49m) - `systems/deathfight.js`, /opr > Events > Death Fight (Owner), /deathfight
+- No building: the Owner sets the arena where he stands (50 x 50 or 100 x 100, his feet = the floor).  A red flame border is
+  drawn only near players; nobody leaves the square (pushed back), nobody breaks / goes lower than floor - 7 (put back on
+  top), blocks outside the square can't be broken / placed by the players.  Everything else allowed.
+- Kit: the Owner fills a shulker box, places it, looks at it, "Save the KIT" (structure smp:df_kit).  Every player gets a
+  copy under his feet; kit boxes can't be broken / blown up and vanish when empty.  Spawns are >= 7 blocks apart.
+- Own things + XP: lockers (Sky Wars code) in a room 20 blocks under the floor (the ground there is saved and put back when
+  everybody got his things); loot records g: "death".  Prizes: everybody who is out gets the participation prize (default
+  $40,000, also when offline: addMoneyById), the winner gets the winner prize (default $100,000) instead.  Time over: most
+  kills wins.  Repair the land (default ON): the arena (floor - 8 .. floor + 40) is saved at the start and put back.
+- Fix (all events): the "restart recovery" 3 s after loading never touches a game that is already running.
