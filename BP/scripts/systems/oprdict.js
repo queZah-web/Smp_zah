@@ -1,6 +1,11 @@
 // Arabic texts of the Operator menu (/opr) and everything inside it. Key = the English text exactly as the code writes it (pieces of a line), value = Arabic.
 // Used only by oprlang.js for players whose language is Arabic. A text that is not here simply stays English (nothing breaks).
 export const PART = {
+"Gold farm": "فارم الذهب",
+"Portal mobs: ": "وحوش البوابة: ",
+"Powder snow dispensers: ": "الثلج الناعم بالديسبنسر: ",
+"Piglin limit: ": "حد البغلن: ",
+"BLOCKED": "ممنوع",
 "Mob cleaner": "منظف الوحوش",
 "Removes the chosen mobs every few": "يشيل الوحوش المختارة كل كم",
 "minutes (less lag). Name tags, pets,": "دقيقة (لاگ أقل). المسمّاة، الأليفة،",

@@ -53,7 +53,7 @@ import { xryPage, xryPresent, xryActive } from "./xrylink.js";
 import { watchersPage } from "./watcher.js";
 import { mobCleanPage, mobCfg } from "./mobclean.js";
 import { landsOff, setLandsOff } from "./landcore.js";
-import { pigMax, pigDrop, setPig, PIG_MAXES, PIG_DROPS } from "./piglinlimit.js";
+import { pigMax, portalMobsOff, snowOff, goldFarmPage } from "./piglinlimit.js";
 
 const SYM = OPMENU.symbol;
 const ICON = {
@@ -226,12 +226,10 @@ const worldPage = (player, back) => categoryPage(player, back, "World", [[2 * CO
     // the mob cleaner + the breeding limit
     const mc = mobCfg();
     set(f, 1 * COLS + 6, hdr(1, mc.on || mc.breed ? "g" : "r") + "§c§lMob cleaner\n§r§7Cleaner: " + (mc.on ? "§aON §7every §f" + (mc.sec < 60 ? mc.sec + " s" : mc.sec / 60 + " min") : "§cOFF") + "\n§r§7Breeding limit: " + (mc.breed ? "§a" + mc.limit : "§cOFF") + "\n§r§7Choose monsters, animals, junk\n§r" + (okRole ? "§eClick to open" : "§cAdmin / Owner only"), "textures/items/rotten_flesh", { run: () => { if (!okRole) return say(player, "§c[Operator] Only the Admin or the Owner can change this."); mobCleanPage(player, self); } });
-    // the gold farm (Zombified Piglins): fewer mobs + drops that vanish = less lag
-    const m = pigMax(), dsec = pigDrop(), nm = PIG_MAXES[(PIG_MAXES.indexOf(m) + 1) % PIG_MAXES.length], nd = PIG_DROPS[(PIG_DROPS.indexOf(dsec) + 1) % PIG_DROPS.length];
-    set(f, 2 * COLS + 6, hdr(Math.max(1, Math.min(99, m || 1)), m ? "g" : "r") + "§6§lGold farm (lag): " + (m ? "§f" + m : "§cOFF") + "\n§r§7Zombified Piglins in every 8 x 8\n§r§7chunks; the extra ones vanish\n§r" + (okRole ? "§eClick: " + (nm ? nm : "OFF") : "§cAdmin / Owner only"), "textures/items/gold_nugget",
-      { run: () => { if (!okRole) return say(player, "§c[Operator] Only the Admin or the Owner can change this."); setPig("max", nm); try { slog(player, "lag", null, "gold farm limit " + (nm || "OFF")); } catch (e) { /* ignore */ } self(); } });
-    set(f, 3 * COLS + 6, hdr(Math.max(1, Math.min(99, dsec || 1)), dsec ? "g" : "r") + "§6§lPiglin drops vanish: " + (dsec ? "§f" + dsec + " s" : "§cOFF") + "\n§r§7What a Zombified Piglin drops is\n§r§7removed after this time\n§r" + (okRole ? "§eClick: " + (nd ? nd + " s" : "OFF") : "§cAdmin / Owner only"), "textures/items/gold_ingot",
-      { run: () => { if (!okRole) return say(player, "§c[Operator] Only the Admin or the Owner can change this."); setPig("drop", nd); self(); } });
+    // the gold farm: portal mobs, powder snow in dispensers, piglin limit, drops that vanish
+    const po = portalMobsOff(), so = snowOff(), m = pigMax();
+    set(f, 2 * COLS + 6, hdr(1, po ? "r" : "g") + "§6§lGold farm\n§r§7Portal mobs: " + (po ? "§cBLOCKED" : "§aallowed") + "\n§r§7Powder snow dispensers: " + (so ? "§cBLOCKED" : "§aallowed") + "\n§r§7Piglin limit: §f" + (m || "OFF") + "\n§r" + (okRole ? "§eClick to open" : "§cAdmin / Owner only"), "textures/items/gold_nugget",
+      { run: () => { if (!okRole) return say(player, "§c[Operator] Only the Admin or the Owner can change this."); goldFarmPage(player, self); } });
   }
   // layout: row 1 = server tools (Clear lag - Performance is inside the Clear lag category) | row 2 = places & protection (Lands, Locks, The End) | row 3 = crates (Crates, Crate keys)
   const v = eventView(), on = v.open, cd = !on && v.openAt > 0;

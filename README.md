@@ -533,3 +533,7 @@ Code: `systems/celestialdesign.js` (design, `BigCanvas`), `systems/spawnbuild.js
   mobs of a running Lucky Wars / Egg Wars game.  Pages to choose every monster / animal / junk one by one.
 - Breeding limit (ON, 50 of one kind per 8 x 8 chunks, or per chunk): a baby is born over the limit = the nearest
   grown-up of that kind dies (kill(): normal drops).  Every minute areas still over the limit lose up to 5 grown-ups.
+- (v49l) /opr > World > Gold farm (one page): Nether portal mobs ALLOWED / BLOCKED (nether mobs spawned by or walking out
+  of a nether portal in the overworld are removed; a pig struck by lightning still turns into a Zombified Piglin),
+  Powder Snow in dispensers ALLOWED / BLOCKED (dispensers within 32 blocks of a player are checked every 5 s: the bucket is
+  thrown out on top, dispensed powder snow in front is removed), the piglin limit and the drop timer.
