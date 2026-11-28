@@ -29,6 +29,11 @@ import { ranking } from "./ranks.js";
 import { stats, addMoney, touch } from "../data.js";
 import { exOf } from "../smp/store.js";
 
+// solo game: clan mates who play can hurt each other (the clan friendly-fire protection is off between them)
+import { soloFights } from "./clanstate.js";
+soloFights.push((a, b) => !!(G && G.alive.includes(a) && G.alive.includes(b)));
+
+
 const KEY = "lbw:arena", CFG_KEY = "lbw:cfg", MKEY = "lbw:m", PEND_KEY = "lbw:pend", AREA = "smp_lbw_";
 const PRIZES = [0, 2500, 5000, 10000, 25000, 50000], MINUTES = [10, 15, 20, 30], COUNT = 10, REFILL = 3 * 1200;
 const LUCKY_ID = "minecraft:" + LUCKY;

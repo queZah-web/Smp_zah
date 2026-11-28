@@ -35,6 +35,11 @@ import { stats, addMoney, touch } from "../data.js";
 import { canTeleport, teleportWithFx } from "./util.js";
 import { exOf } from "../smp/store.js";
 
+// solo game: clan mates who play can hurt each other (the clan friendly-fire protection is off between them)
+import { soloFights } from "./clanstate.js";
+soloFights.push((a, b) => !!(G && G.alive.includes(a) && G.alive.includes(b)));
+
+
 const KEY = "skw:arena", CFG_KEY = "skw:cfg", MKEY = "skw:m", PEND_KEY = "skw:pend", HIDX = "skw:hidx", HREC = "skw:h:", AREA = "smp_skw_";
 const PRIZES = [0, 2500, 5000, 10000, 25000], MINUTES = [10, 15, 20, 30], COUNT = 10, HIST_MAX = 120;
 const LORE = ["§8Sky Wars item", "§7(disappears after the game)"];

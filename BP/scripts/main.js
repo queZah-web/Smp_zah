@@ -18,6 +18,7 @@ import { progress, reward, rewardText, xpPerUnit, addXp, MAX_LEVEL } from "./xp.
 import { hasLimit, remaining, unitsLeft, resetIn, hoursOf, countOf, limitText, hoursTxt, limitSource, limitBlock, stamp, WINDOW_CHOICES, MAX_COUNT, CAT_LIM } from "./limits.js";
 import { SPAWNERS, EGGS } from "./mobs.js";
 import { SHARD_ITEMS, SPAWNER_SHARDS, SPAWNER_MONEY, EGG_SHARDS, EGG_MONEY } from "./shards.js";
+import { farmsShop, farmCfg } from "./systems/farms.js";
 import { formBusy } from "./state.js";
 import { updateHud } from "./hud.js";
 import { dashboard, setShopOpener, smpButtonText, smpButtonIcon } from "./smp/index.js";
@@ -622,6 +623,7 @@ function shardsMenu(player) {
   set(f, 4 * COLS + 4, hdr(1) + "§fSpawn Eggs\n§r§7" + EGGS.length + " mobs\n§r§7From §d" + num(Math.min(...EGGS.map((e) => e.shards))) + " shards §7or §a" + money(buyPrice(player, Math.min(...EGGS.map((e) => e.money)), 0)), "textures/ui/shop/egg_pig", { run: () => eggList(player, back) });
   const items = SHARD_ITEMS.filter(([id]) => BY_TYPE.has(id));
   set(f, 4 * COLS + 6, hdr(1) + "§fItems for shards\n§r§7" + items.length + " items", BY_TYPE.get("diamond")[2], { run: () => shardItems(player, back) });
+  set(f, 5 * COLS + 4, hdr(1, "g") + "§6§lFarms\n§r§7Gold Farm (nether portals) and\n§r§7Sugar Cane Farm - one block each\n§r§7From §d" + num(Math.min(farmCfg().gold.shards, farmCfg().cane.shards)) + " shards\n§r§eClick to open", "textures/blocks/gilded_blackstone", { run: () => farmsShop(player, back) });
   set(f, 7 * COLS + 4, hdr(1) + `§ePurchase limits (per player)\n§r§7Spawner: ${limitText("spawner")}\n§r§7Spawn egg: ${limitText("spawn_egg")}\n§r§7Elytra: ${limitText("elytra")}`, "textures/ui/shop/ic_help", null);
   if (canShop(player)) set(f, 7 * COLS + 6, hdr(1) + "§6§lEdit limits\n§r§7How many each player can buy\n§r§7and how often (spawner, egg, elytra ...)\n§r§eAdmins only - click to change", "textures/items/clock_item", { run: () => adminList(player, "limit", back) });
   backBtn(f, () => mainMenu(player)); status(player, f);

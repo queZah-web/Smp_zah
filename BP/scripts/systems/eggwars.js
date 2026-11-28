@@ -36,6 +36,11 @@ import { ranking } from "./ranks.js";
 import { stats, addMoney, touch } from "../data.js";
 import { exOf } from "../smp/store.js";
 
+// solo game: clan mates who play can hurt each other (the clan friendly-fire protection is off between them)
+import { soloFights } from "./clanstate.js";
+soloFights.push((a, b) => !!(G && G.alive.includes(a) && G.alive.includes(b)));
+
+
 const KEY = "egw:arena", CFG_KEY = "egw:cfg", MKEY = "egw:m", PEND_KEY = "egw:pend", AREA = "smp_egw_", HOLO = "shop:holo", TRADER = "minecraft:villager_v2", EGG = "minecraft:dragon_egg";
 const TAG = "egw", ITEM_TAG = "egw_item";
 const PRIZES = [0, 2500, 5000, 10000, 25000, 50000], MINUTES = [15, 20, 30, 45, 60], COUNT = 10, RESPAWN = 5, SUDDEN_MIN = 5;

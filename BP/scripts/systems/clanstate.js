@@ -1,5 +1,7 @@
 // Tiny bridge so combat.js / data.js / skills.js can ask the clan system a question without importing clans.js (no import cycles).
 // clans.js fills these in when it starts.
+/** solo games register here: fn(idA, idB) -> true when both fight in the same solo game (the clan protection is off there) */
+export const soloFights = [];
 export const clanView = {
   same: (idA, idB) => false,       // true when both player ids are in the same clan
   noteColor: (playerId) => "b",   // the notification colour of the clan of this player

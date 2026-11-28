@@ -18,7 +18,7 @@ import { money, short, num, playtime, ago } from "../format.js";
 import { CLAN } from "./config.js";
 import { canTeleport, stamp, teleportTo, dimLabel, online, valid } from "./util.js";
 import { showModal, textField, confirmShort as confirm } from "./forms.js";
-import { clanView } from "./clanstate.js";
+import { clanView, soloFights } from "./clanstate.js";
 import { titleView } from "../smp/titlestate.js";
 import { clanBanner } from "./clanbar.js";
 import { mutedText } from "./staffcore.js";            // staff tools: a muted player can not use the clan chat
@@ -80,6 +80,7 @@ clanView.noHit = (a, b) => {
   try {
     load();
     if (!a || !b || a.id === b.id) return false;
+    for (const f of soloFights) { try { if (f(a.id, b.id)) return false; } catch (e) { /* ignore */ } }   // a solo event (Death Fight, Sky Wars ...): clan mates fight too
     const id = byPlayer.get(a.id);
     if (!id || id !== byPlayer.get(b.id)) return false;
     const c = clans.get(id);

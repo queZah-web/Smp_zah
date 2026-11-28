@@ -555,3 +555,13 @@ Code: `systems/celestialdesign.js` (design, `BigCanvas`), `systems/spawnbuild.js
   10 / 30 / 60 s; monsters never spawn in the arena during a fight (and the ones there are removed at the start); a new
   fight can start while players of an earlier one are still away (their lockers are kept; they get their things and lose
   the fight items when they join again, no selling until then).
+
+## v49o
+- Clans: the friendly-fire protection is OFF between two players of the same running solo game (Death Fight, Sky Wars,
+  Egg Wars, Lucky Wars) - clanstate.js soloFights.
+- Farms (`systems/farms.js`, Shards Shop > Farms): GOLD FARM (gilded blackstone) - portals 1..8, each portal = 30
+  Zombified Piglin kills / min (drops like the real mob: flesh 0.5, nugget 0.5, ingot 2.5 %, golden sword 8.5 % per kill),
+  4 pages (swords / ingots / flesh / nuggets: take 64, take all, sell all); 300 shards, +1 portal $100,000.  SUGAR CANE FARM
+  (composter) - 8 cane / min at level 1, +50 % per level (max 5, $50,000 each), bone meal = 60 s of x2 each.  Virtual
+  (time based, also offline), capped per item; owner / Admin only take, sell, upgrade, pick up (breaking = pick up, the
+  item keeps its level).  The Admin edits every number (prices, max, speed, caps, farms per player) on the shop page.

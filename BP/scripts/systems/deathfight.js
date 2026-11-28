@@ -31,6 +31,11 @@ import { exOf } from "../smp/store.js";
 import { tpGuards } from "./util.js";
 import { dfState } from "./dfstate.js";
 
+// solo game: clan mates who play can hurt each other (the clan friendly-fire protection is off between them)
+import { soloFights } from "./clanstate.js";
+soloFights.push((a, b) => !!(G && G.alive.includes(a) && G.alive.includes(b)));
+
+
 const KEY = "df:arena", CFG = "df:cfg", MKEY = "df:m", PEND = "df:pend", KIT = "smp:df_kit", LOCK_BAK = "smp:df_lock", TILE = "smp:df_t";
 const SIZES = [50, 100], MINUTES = [5, 10, 15, 20, 30], WIN_PRIZES = [0, 50000, 100000, 200000, 500000], PART_PRIZES = [0, 10000, 20000, 40000, 50000];
 const COUNTS = [10, 30, 60], GAP = 7, DEPTH = 7, MAX_PLAYERS = 20;
